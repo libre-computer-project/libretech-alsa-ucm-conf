@@ -279,8 +279,9 @@ main() {
   # tree on Debian 13), so each carries its release's suffix, as Debian and Ubuntu write it (+deb12, +ubuntu24.04)
   if [[ $format == deb ]]; then
     case $suite in
-      trixie) version+=+deb13 ;; bookworm) version+=+deb12 ;; resolute) version+=+ubuntu26.04 ;; noble) version+=+ubuntu24.04 ;;
-      *) die "--format deb needs --suite trixie, bookworm, resolute or noble" ;;
+      trixie) version+=+deb13 ;; bookworm) version+=+deb12 ;; forky) version+=+deb14 ;;
+      resolute) version+=+ubuntu26.04 ;; noble) version+=+ubuntu24.04 ;;
+      *) die "--format deb needs --suite trixie, bookworm, forky, resolute or noble" ;;
     esac
   fi
   local self
