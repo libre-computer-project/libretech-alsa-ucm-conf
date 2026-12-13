@@ -100,12 +100,43 @@ overlay_paths() {
   fi
 }
 
+# The licence text every package ships (BSD-3-Clause: a binary redistribution reproduces the notice), from the
+# tree or the commit, into $T/LICENSE
+stage_license() {
+  if ((TREE_MODE)); then
+    cp LICENSE "$T/LICENSE" || die "the tree has no LICENSE"
+  else
+    git show "$REV:LICENSE" >"$T/LICENSE" || die "$REV has no LICENSE"
+  fi
+}
+
+# A Debian copyright file (Debian policy 12.5: every binary package has one) for package <name> under <root>
+deb_copyright() { # <root> <name>
+  install -d -m 0755 "$1/usr/share/doc/$2"
+  {
+    echo "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/"
+    echo "Upstream-Name: alsa-ucm-conf (Libre Computer board profiles)"
+    echo "Source: https://github.com/libre-computer-project/libretech-alsa-ucm-conf"
+    echo
+    echo "Files: *"
+    echo "Copyright: 2019 Advanced Linux Sound Architecture (ALSA) project"
+    echo "           Libre Computer Project"
+    echo "License: BSD-3-Clause"
+    sed -e 's/^$/./' -e 's/^/ /' "$T/LICENSE"
+  } >"$1/usr/share/doc/$2/copyright"
+  chmod 0644 "$1/usr/share/doc/$2/copyright"
+}
+
 deb_package() { # <root> <version> <out>
   local root=$1 version=$2 out=$3 commit
   commit=${COMMIT_ARG:-$(git rev-parse --short=12 HEAD)}
+  deb_copyright "$root" "$DEB_PACKAGE"
   mkdir -p "$root/DEBIAN"
+  # Source: the project's name, as the Debian 13 whole-tree build (build.sh) gives it, so every suite's binary
+  # names one source package
   cat >"$root/DEBIAN/control" <<EOF
 Package: $DEB_PACKAGE
+Source: $OLD_PACKAGE
 Version: $version
 Architecture: all
 Multi-Arch: foreign
@@ -123,9 +154,11 @@ Description: ALSA Use Case Manager profiles for Libre Computer boards
 EOF
   # the transitional package under the old name, for one release: it pulls in the new one and is otherwise empty
   local troot=$T/transitional
+  deb_copyright "$troot" "$OLD_PACKAGE"
   mkdir -p "$troot/DEBIAN"
   cat >"$troot/DEBIAN/control" <<EOF
 Package: $OLD_PACKAGE
+Source: $OLD_PACKAGE
 Version: $version
 Architecture: all
 Maintainer: $MAINTAINER
@@ -147,6 +180,7 @@ rpm_package() { # <root> <version> <out>
   local root=$1 version=$2 out=$3 ver rel
   # the variant is the package's, not its version's (package-parity rule 6.8): Release is <n><dist tag>
   ver=$version; rel=$RELEASE$DIST
+  install -D -m 0644 "$T/LICENSE" "$root/usr/share/licenses/$RPM_PACKAGE/LICENSE"
   mkdir -p "$T/rpm/SPECS"
   {
     cat <<EOF
@@ -178,6 +212,7 @@ EOF
     # share/alsa) are the distribution's alsa-ucm / alsa-lib's
     # every path quoted: upstream names carry spaces (conf.d/tegra/...), and one of ours could too
     (cd "$root" && find . -mindepth 5 -type d -printf '%%dir "/%P"\n' | sort)
+    echo "%dir \"/usr/share/licenses/$RPM_PACKAGE\""
     (cd "$root" && find . \( -type f -o -type l \) -printf '"/%P"\n' | sort)
   } >"$T/rpm/SPECS/$RPM_PACKAGE.spec"
   # vendor: the vendor zypper keeps an installed package with (the spec has no Vendor tag: rpm takes the macro)
@@ -193,6 +228,7 @@ arch_package() { # <root> <version> <out>
   ver=$version
   mkdir -p "$T/arch"
   cp -a "$root" "$T/arch/root"
+  install -D -m 0644 "$T/LICENSE" "$T/arch/root/usr/share/licenses/$ARCH_PACKAGE/LICENSE"
   cat >"$T/arch/PKGBUILD" <<EOF
 pkgname=$ARCH_PACKAGE
 pkgver=$ver
@@ -313,6 +349,7 @@ main() {
   [[ -z $bad ]] || die "staged $bad is not a file or a link"
   find "$T/root" -type f -exec chmod 0644 {} +
   find "$T/root" -type d -exec chmod 0755 {} +
+  stage_license
   local name
   case $format in deb) name=$DEB_PACKAGE ;; rpm) name=$RPM_PACKAGE ;; arch) name=$ARCH_PACKAGE ;; nix) name=$NIX_PACKAGE ;; esac
   log "$name $version ($flavour, $n files) from ${COMMIT_ARG:-$(git rev-parse --short=12 HEAD)}"
