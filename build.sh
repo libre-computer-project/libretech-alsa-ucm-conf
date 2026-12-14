@@ -24,7 +24,7 @@ set -euo pipefail
 # --- Constants -------------------------------------------------------------
 readonly SOURCE="libretech-alsa-ucm-conf"        # the source package keeps the project's name
 readonly PACKAGE="alsa-ucm-conf-libre-computer"   # the binary package (package-naming policy rule 6.4)
-readonly MAINTAINER="Da Xue <da@libre.computer>"
+readonly MAINTAINER="Libre Computer Engineering <engineering@libre.computer>"
 readonly DIST="linux"
 
 # --- Helpers ---------------------------------------------------------------

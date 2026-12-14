@@ -44,9 +44,9 @@ readonly DEB_PACKAGE=alsa-ucm-conf-libre-computer
 readonly RPM_PACKAGE=alsa-ucm-libre-computer
 readonly ARCH_PACKAGE=alsa-ucm-conf-libre-computer
 readonly NIX_PACKAGE=alsa-ucm-conf-libre-computer
-readonly MAINTAINER="Da Xue <da@libre.computer>"
+readonly MAINTAINER="Libre Computer Engineering <engineering@libre.computer>"
 readonly BUILD_HOST=deb.libre.computer   # what a package header names, never the machine that built it
-readonly ARCH_PACKAGER="autobuild <autobuild@deb.libre.computer>"   # makepkg's PACKAGER
+readonly ARCH_PACKAGER="Libre Computer Engineering <engineering@libre.computer>"   # makepkg's PACKAGER
 readonly PREFIX=usr/share/alsa
 
 log() { printf 'build-overlay: %s\n' "$*" >&2; }
@@ -216,7 +216,7 @@ EOF
     (cd "$root" && find . \( -type f -o -type l \) -printf '"/%P"\n' | sort)
   } >"$T/rpm/SPECS/$RPM_PACKAGE.spec"
   # vendor: the vendor zypper keeps an installed package with (the spec has no Vendor tag: rpm takes the macro)
-  rpmbuild --quiet --define "_topdir $T/rpm" --define "_buildhost $BUILD_HOST" --define "vendor Libre Computer" \
+  rpmbuild --quiet --define "_topdir $T/rpm" --define "_buildhost $BUILD_HOST" --define "vendor Libre Computer" --define "packager Libre Computer Engineering <engineering@libre.computer>" \
     -bb "$T/rpm/SPECS/$RPM_PACKAGE.spec" >&2
   mkdir -p "$out"
   cp "$T/rpm/RPMS/noarch/$RPM_PACKAGE-$ver-$rel.noarch.rpm" "$out/"
