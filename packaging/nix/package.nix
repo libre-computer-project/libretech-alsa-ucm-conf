@@ -1,6 +1,6 @@
-# alsa-ucm-conf-libre-computer: the overlay's files (src: root.tar, build-overlay.sh's staged root/usr/share/alsa
-# tree, unpacked to root/) under
-# $out/share/alsa, and passthru.tree, nixpkgs' alsa-ucm-conf (ucm, ucm2) with them copied over it. A merged COPY,
+# alsa-ucm-conf-libre-computer: the overlay's files (src: root.tar, build-overlay.sh's staged root/usr/share tree,
+# unpacked to root/) under $out/share/alsa and $out/share/wireplumber (module.nix hands it to WirePlumber), and
+# passthru.tree, nixpkgs' alsa-ucm-conf (ucm, ucm2) with the profiles copied over it. A merged COPY,
 # not a symlink join: our profiles link relatively into upstream's files (conf.d entries, the GXL profile's
 # Amlogic/p241), and a link resolves only inside one tree.
 { lib, stdenvNoCC, runCommand, alsa-ucm-conf, src, version }:
@@ -13,8 +13,8 @@ let
     dontFixup = true;
     installPhase = ''
       runHook preInstall
-      mkdir -p $out/share/alsa
-      cp -a usr/share/alsa/. $out/share/alsa/
+      mkdir -p $out/share
+      cp -a usr/share/alsa usr/share/wireplumber $out/share/
       runHook postInstall
     '';
     passthru.tree = runCommand "alsa-ucm-conf-with-libre-computer-${version}" { } ''

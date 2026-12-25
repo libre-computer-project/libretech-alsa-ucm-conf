@@ -16,6 +16,7 @@ Description: ALSA Use Case Manager configuration (Libre Computer)
  Upstream alsa-ucm-conf with the Libre Computer board profiles on top. It
  replaces Debian's alsa-ucm-conf. The USB-Audio and sof-soundwire profile
  families are held at upstream 1.2.14 so the tree loads on alsa-lib 1.2.14.
+ A WirePlumber rule ranks HDMI above the line out on the Allwinner boards.
 
 Package: libretech-alsa-ucm-conf
 Architecture: all

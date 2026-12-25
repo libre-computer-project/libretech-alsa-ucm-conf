@@ -48,6 +48,7 @@ readonly MAINTAINER="Libre Computer Engineering <engineering@libre.computer>"
 readonly BUILD_HOST=deb.libre.computer   # what a package header names, never the machine that built it
 readonly ARCH_PACKAGER="Libre Computer Engineering <engineering@libre.computer>"   # makepkg's PACKAGER
 readonly PREFIX=usr/share/alsa
+readonly WP_RULE=60-libre-computer-hdmi   # wireplumber/: the rule the Allwinner HDMI profile needs beside it
 
 log() { printf 'build-overlay: %s\n' "$*" >&2; }
 die() { log "ERROR: $*"; exit 1; }
@@ -107,6 +108,19 @@ stage_license() {
     cp LICENSE "$T/LICENSE" || die "the tree has no LICENSE"
   else
     git show "$REV:LICENSE" >"$T/LICENSE" || die "$REV has no LICENSE"
+  fi
+}
+
+# The WirePlumber rule, in the form the flavour's distributions read: .conf for WirePlumber 0.5 and later, .lua for
+# the 0.4 of the legacy ones (Debian 12, Ubuntu 24.04), each of which ignores the other's directory
+stage_wireplumber() { # <root> <flavour>
+  local dir=wireplumber.conf.d file=$WP_RULE.conf
+  if [[ $2 == overlay-legacy ]]; then dir=main.lua.d; file=$WP_RULE.lua; fi
+  install -d -m 0755 "$1/usr/share/wireplumber/$dir"
+  if ((TREE_MODE)); then
+    cp "wireplumber/$file" "$1/usr/share/wireplumber/$dir/$file" || die "the tree has no wireplumber/$file"
+  else
+    git show "HEAD:wireplumber/$file" >"$1/usr/share/wireplumber/$dir/$file" || die "HEAD has no wireplumber/$file"
   fi
 }
 
@@ -343,6 +357,7 @@ main() {
   else
     git archive HEAD -- "${paths[@]}" | tar -x -C "$T/root/$PREFIX"
   fi
+  stage_wireplumber "$T/root" "$flavour"
   # every staged path is a regular file, a link or a directory (whether a link resolves is the install review's)
   local bad
   bad=$(cd "$T/root" && find . ! -type f ! -type l ! -type d | head -1)

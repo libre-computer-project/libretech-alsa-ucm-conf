@@ -7,7 +7,8 @@ self:
 { config, lib, pkgs, ... }:
 let
   cfg = config.hardware.alsa.libreComputerUcm;
-  tree = (pkgs.callPackage ./package.nix { src = ./root.tar; version = import ./version.nix; }).tree;
+  ucm = pkgs.callPackage ./package.nix { src = ./root.tar; version = import ./version.nix; };
+  tree = ucm.tree;
   env = {
     ALSA_CONFIG_UCM2 = "${tree}/share/alsa/ucm2";
     ALSA_CONFIG_UCM = "${tree}/share/alsa/ucm";
@@ -20,6 +21,7 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     { environment.sessionVariables = env; }
+    (lib.mkIf pw.enable { services.pipewire.wireplumber.configPackages = [ ucm ]; })
     (lib.mkIf (pw.enable && !pw.systemWide) {
       systemd.user.services.pipewire.environment = env;
       systemd.user.services.wireplumber.environment = env;
